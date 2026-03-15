@@ -1,0 +1,802 @@
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { 
+  Globe, Search, MapPin, Users, Building, ChevronLeft, Menu, X, 
+  Info, Mail, BookOpen, Camera, History, Compass, AlertCircle, 
+  ExternalLink, Moon, Sun, Languages, Scale, HelpCircle, Image as ImageIcon,
+  Sparkles, Map, MessageCircle
+} from 'lucide-react';
+
+// --- TRANSLATIONS ---
+const translations = {
+  en: {
+    home: "Home", countries: "All Countries", compare: "Compare", quiz: "Quiz", gallery: "Gallery", about: "About", contact: "Contact",
+    searchPlaceholder: "Search countries...", continents: "Continents", explore: "Explore the World's Diversity",
+    heroSub: "Your comprehensive guide to every country on Earth. Discover cultures, histories, landscapes, and crucial facts.",
+    featured: "Featured Destinations", viewAll: "View All Countries", quickFacts: "Quick Facts",
+    population: "Population", area: "Area", capital: "Capital", languages: "Languages", currency: "Currency",
+    startQuiz: "Start Quiz", compareTitle: "Country Comparison", selectCountry: "Select a country",
+    larger: "Larger", smaller: "Smaller", score: "Your Score", question: "Question", next: "Next Question"
+  },
+  es: {
+    home: "Inicio", countries: "Países", compare: "Comparar", quiz: "Cuestionario", gallery: "Galería", about: "Acerca de", contact: "Contacto",
+    searchPlaceholder: "Buscar países...", continents: "Continentes", explore: "Explora la Diversidad del Mundo",
+    heroSub: "Tu guía completa de cada país de la Tierra. Descubre culturas, historias, paisajes y datos cruciales.",
+    featured: "Destinos Destacados", viewAll: "Ver Todos los Países", quickFacts: "Datos Rápidos",
+    population: "Población", area: "Área", capital: "Capital", languages: "Idiomas", currency: "Moneda",
+    startQuiz: "Iniciar Cuestionario", compareTitle: "Comparación de Países", selectCountry: "Selecciona un país",
+    larger: "Mayor", smaller: "Menor", score: "Tu Puntuación", question: "Pregunta", next: "Siguiente Pregunta"
+  },
+  fr: {
+    home: "Accueil", countries: "Pays", compare: "Comparer", quiz: "Quiz", gallery: "Galerie", about: "À propos", contact: "Contact",
+    searchPlaceholder: "Rechercher des pays...", continents: "Continents", explore: "Explorez la Diversité du Monde",
+    heroSub: "Votre guide complet de chaque pays sur Terre. Découvrez les cultures, les histoires, les paysages et les faits cruciaux.",
+    featured: "Destinations Vedettes", viewAll: "Voir Tous les Pays", quickFacts: "Faits Rapides",
+    population: "Population", area: "Superficie", capital: "Capitale", languages: "Langues", currency: "Devise",
+    startQuiz: "Commencer le Quiz", compareTitle: "Comparaison de Pays", selectCountry: "Sélectionnez un pays",
+    larger: "Plus Grand", smaller: "Plus Petit", score: "Votre Score", question: "Question", next: "Question Suivante"
+  }
+};
+
+// --- COMPLETE OFFLINE DATASET ---
+const rawCountries = [
+  "AF|Afghanistan|Asia|Kabul|40218234|652860|Pashto, Dari|Afghani|.af|1709|Minaret of Jam,Buddhas of Bamiyan",
+  "AL|Albania|Europe|Tirana|2837743|28748|Albanian|Lek|.al|1912|Skanderbeg Square,Rozafa Castle",
+  "DZ|Algeria|Africa|Algiers|44700000|2381741|Arabic, Tamazight|Dinar|.dz|1962|Casbah of Algiers,Tassili n'Ajjer",
+  "AD|Andorra|Europe|Andorra la Vella|77265|468|Catalan|Euro|.ad|1278|Casa de la Vall,Madriu-Perafita-Claror",
+  "AO|Angola|Africa|Luanda|32866268|1246700|Portuguese|Kwanza|.ao|1975|Kalandula Falls,Fortaleza de São Miguel",
+  "AG|Antigua and Barbuda|Americas|Saint John's|97928|442|English|East Caribbean Dollar|.ag|1981|Nelson's Dockyard,Shirley Heights",
+  "AR|Argentina|Americas|Buenos Aires|45376763|2780400|Spanish|Peso|.ar|1816|Iguazu Falls,Perito Moreno Glacier",
+  "AM|Armenia|Asia|Yerevan|2963234|29743|Armenian|Dram|.am|1991|Temple of Garni,Geghard Monastery",
+  "AU|Australia|Oceania|Canberra|25687041|7692024|English|Australian Dollar|.au|1901|Sydney Opera House,Great Barrier Reef",
+  "AT|Austria|Europe|Vienna|8917205|83871|German|Euro|.at|1955|Schönbrunn Palace,Hofburg Palace",
+  "AZ|Azerbaijan|Asia|Baku|10139175|86600|Azerbaijani|Manat|.az|1991|Maiden Tower,Flame Towers",
+  "BS|Bahamas|Americas|Nassau|393248|13878|English|Bahamian Dollar|.bs|1973|Atlantis Paradise Island,Blue Lagoon Island",
+  "BH|Bahrain|Asia|Manama|1701583|765|Arabic|Bahraini Dinar|.bh|1971|Bahrain World Trade Center,Qal'at al-Bahrain",
+  "BD|Bangladesh|Asia|Dhaka|164689383|148460|Bengali|Taka|.bd|1971|Sundarbans,Lalbagh Fort",
+  "BB|Barbados|Americas|Bridgetown|287371|430|English|Barbadian Dollar|.bb|1966|Harrison's Cave,Mount Gay Rum Distillery",
+  "BY|Belarus|Europe|Minsk|9398861|207600|Belarusian, Russian|Belarusian Ruble|.by|1991|Mir Castle,Nesvizh Castle",
+  "BE|Belgium|Europe|Brussels|11555997|30528|Dutch, French, German|Euro|.be|1830|Atomium,Grand-Place",
+  "BZ|Belize|Americas|Belmopan|397621|22966|English|Belize Dollar|.bz|1981|Great Blue Hole,Xunantunich",
+  "BJ|Benin|Africa|Porto-Novo|12123198|114763|French|CFA Franc|.bj|1960|Royal Palaces of Abomey,Pendjari National Park",
+  "BT|Bhutan|Asia|Thimphu|771612|38394|Dzongkha|Ngultrum|.bt|1907|Tiger's Nest Monastery,Punakha Dzong",
+  "BO|Bolivia|Americas|Sucre|11673029|1098581|Spanish, Quechua|Boliviano|.bo|1825|Salar de Uyuni,Lake Titicaca",
+  "BA|Bosnia and Herzegovina|Europe|Sarajevo|3280815|51197|Bosnian, Croatian, Serbian|Convertible Mark|.ba|1992|Stari Most,Baščaršija",
+  "BW|Botswana|Africa|Gaborone|2351625|581730|English, Tswana|Pula|.bw|1966|Okavango Delta,Chobe National Park",
+  "BR|Brazil|Americas|Brasília|212559409|8515767|Portuguese|Real|.br|1822|Christ the Redeemer,Amazon Rainforest",
+  "BN|Brunei|Asia|Bandar Seri Begawan|437483|5765|Malay|Brunei Dollar|.bn|1984|Sultan Omar Ali Saifuddien Mosque,Kampong Ayer",
+  "BG|Bulgaria|Europe|Sofia|6927328|110994|Bulgarian|Lev|.bg|681|Rila Monastery,Alexander Nevsky Cathedral",
+  "BF|Burkina Faso|Africa|Ouagadougou|20903278|274200|French|CFA Franc|.bf|1960|Ruins of Loropéni,Sindou Peaks",
+  "BI|Burundi|Africa|Gitega|11890781|27834|Kirundi, French|Burundian Franc|.bi|1962|Rusizi National Park,Kagera Waterfalls",
+  "CV|Cabo Verde|Africa|Praia|555988|4033|Portuguese|Cape Verdean Escudo|.cv|1975|Pico do Fogo,Buracona",
+  "KH|Cambodia|Asia|Phnom Penh|16718971|181035|Khmer|Riel|.kh|1953|Angkor Wat,Royal Palace",
+  "CM|Cameroon|Africa|Yaoundé|26545864|475442|French, English|CFA Franc|.cm|1960|Mount Cameroon,Waza National Park",
+  "CA|Canada|Americas|Ottawa|38005238|9984670|English, French|Canadian Dollar|.ca|1867|CN Tower,Banff National Park",
+  "CF|Central African Republic|Africa|Bangui|4829764|622984|French, Sango|CFA Franc|.cf|1960|Dzanga-Sangha Special Reserve,Manovo-Gounda St. Floris",
+  "TD|Chad|Africa|N'Djamena|16425859|1284000|French, Arabic|CFA Franc|.td|1960|Zakouma National Park,Ennedi Plateau",
+  "CL|Chile|Americas|Santiago|19116209|756102|Spanish|Chilean Peso|.cl|1818|Torres del Paine,Easter Island Moai",
+  "CN|China|Asia|Beijing|1402112000|9596961|Mandarin|Renminbi (Yuan)|.cn|1949|Great Wall of China,Forbidden City",
+  "CO|Colombia|Americas|Bogotá|50882884|1141748|Spanish|Colombian Peso|.co|1810|Salt Cathedral of Zipaquirá,Tayrona National Park",
+  "KM|Comoros|Africa|Moroni|869595|2235|Comorian, Arabic, French|Comorian Franc|.km|1975|Mount Karthala,Chomoni Beach",
+  "CG|Congo|Africa|Brazzaville|5125821|342000|French|CFA Franc|.cg|1960|Odzala-Kokoua National Park,Basilique Sainte-Anne",
+  "CD|DR Congo|Africa|Kinshasa|89561404|2344858|French|Congolese Franc|.cd|1960|Virunga National Park,Mount Nyiragongo",
+  "CR|Costa Rica|Americas|San José|5094114|51100|Spanish|Colón|.cr|1821|Arenal Volcano,Manuel Antonio National Park",
+  "HR|Croatia|Europe|Zagreb|4047200|56594|Croatian|Euro|.hr|1991|Plitvice Lakes,Dubrovnik City Walls",
+  "CU|Cuba|Americas|Havana|11326616|109884|Spanish|Cuban Peso|.cu|1902|Old Havana,Viñales Valley",
+  "CY|Cyprus|Europe|Nicosia|1207361|9251|Greek, Turkish|Euro|.cy|1960|Paphos Archaeological Park,Kykkos Monastery",
+  "CZ|Czechia|Europe|Prague|10698896|78871|Czech|Czech Koruna|.cz|1993|Prague Castle,Charles Bridge",
+  "DK|Denmark|Europe|Copenhagen|5831404|42933|Danish|Danish Krone|.dk|958|Tivoli Gardens,Nyhavn",
+  "DJ|Djibouti|Africa|Djibouti|988002|23200|French, Arabic|Djiboutian Franc|.dj|1977|Lake Assal,Moucha Island",
+  "DM|Dominica|Americas|Roseau|71991|751|English|East Caribbean Dollar|.dm|1978|Boiling Lake,Morne Trois Pitons National Park",
+  "DO|Dominican Republic|Americas|Santo Domingo|10847904|48671|Spanish|Dominican Peso|.do|1844|Zona Colonial,Punta Cana",
+  "EC|Ecuador|Americas|Quito|17643060|283561|Spanish|US Dollar|.ec|1830|Galápagos Islands,Mitad del Mundo",
+  "EG|Egypt|Africa|Cairo|102334403|1002450|Arabic|Egyptian Pound|.eg|1922|Pyramids of Giza,Karnak Temple",
+  "SV|El Salvador|Americas|San Salvador|6486201|21041|Spanish|US Dollar|.sv|1821|Joya de Cerén,Lake Coatepeque",
+  "GQ|Equatorial Guinea|Africa|Malabo|1402985|28051|Spanish, French, Portuguese|CFA Franc|.gq|1968|Monte Alen National Park,St. Elizabeth's Cathedral",
+  "ER|Eritrea|Africa|Asmara|3546427|117600|Tigrinya, Arabic, English|Nakfa|.er|1993|Fiat Tagliero Building,Dahlak Marine National Park",
+  "EE|Estonia|Europe|Tallinn|1331057|45227|Estonian|Euro|.ee|1918|Tallinn Old Town,Lahemaa National Park",
+  "SZ|Eswatini|Africa|Mbabane|1160164|17364|Swazi, English|Lilangeni|.sz|1968|Hlane Royal National Park,Mlilwane Wildlife Sanctuary",
+  "ET|Ethiopia|Africa|Addis Ababa|114963583|1104300|Amharic|Birr|.et|980|Rock-Hewn Churches of Lalibela,Simien Mountains",
+  "FJ|Fiji|Oceania|Suva|896444|18274|English, Fijian, Hindi|Fijian Dollar|.fj|1970|Mamanuca Islands,Sri Siva Subramaniya Temple",
+  "FI|Finland|Europe|Helsinki|5530719|338424|Finnish, Swedish|Euro|.fi|1917|Suomenlinna,Santa Claus Village",
+  "FR|France|Europe|Paris|67391582|551695|French|Euro|.fr|843|Eiffel Tower,Louvre Museum",
+  "GA|Gabon|Africa|Libreville|2225728|267668|French|CFA Franc|.ga|1960|Loango National Park,Ivindo National Park",
+  "GM|Gambia|Africa|Banjul|2416664|10689|English|Dalasi|.gm|1965|Kunta Kinteh Island,Abuko Nature Reserve",
+  "GE|Georgia|Asia|Tbilisi|3714000|69700|Georgian|Lari|.ge|1991|Narikala Fortress,Gergeti Trinity Church",
+  "DE|Germany|Europe|Berlin|83240525|357022|German|Euro|.de|1871|Brandenburg Gate,Neuschwanstein Castle",
+  "GH|Ghana|Africa|Accra|31072945|238533|English|Cedi|.gh|1957|Cape Coast Castle,Kakum National Park",
+  "GR|Greece|Europe|Athens|10715549|131957|Greek|Euro|.gr|1821|Acropolis of Athens,Santorini Caldera",
+  "GD|Grenada|Americas|St. George's|112519|344|English|East Caribbean Dollar|.gd|1974|Grand Etang National Park,Fort George",
+  "GT|Guatemala|Americas|Guatemala City|16858333|108889|Spanish|Quetzal|.gt|1821|Tikal Ruins,Lake Atitlán",
+  "GN|Guinea|Africa|Conakry|13132792|245857|French|Guinean Franc|.gn|1958|Mount Nimba Strict Nature Reserve,Iles de Los",
+  "GW|Guinea-Bissau|Africa|Bissau|1967998|36125|Portuguese|CFA Franc|.gw|1973|Bijagós Archipelago,João Vieira Marine Park",
+  "GY|Guyana|Americas|Georgetown|786559|214969|English|Guyanese Dollar|.gy|1966|Kaieteur Falls,St. George's Cathedral",
+  "HT|Haiti|Americas|Port-au-Prince|11402533|27750|French, Haitian Creole|Gourde|.ht|1804|Citadelle Laferrière,Bassin Bleu",
+  "HN|Honduras|Americas|Tegucigalpa|9904608|112492|Spanish|Lempira|.hn|1821|Copán Ruins,Roatán Reef",
+  "HU|Hungary|Europe|Budapest|9749763|93028|Hungarian|Forint|.hu|1000|Hungarian Parliament Building,Buda Castle",
+  "IS|Iceland|Europe|Reykjavík|366425|103000|Icelandic|Icelandic Króna|.is|1944|Blue Lagoon,Gullfoss Waterfall",
+  "IN|India|Asia|New Delhi|1380004385|3287263|Hindi, English|Indian Rupee|.in|1947|Taj Mahal,Red Fort",
+  "ID|Indonesia|Asia|Jakarta|273523621|1904569|Indonesian|Rupiah|.id|1945|Borobudur Temple,Komodo National Park",
+  "IR|Iran|Asia|Tehran|83992953|1648195|Persian|Rial|.ir|1979|Persepolis,Naqsh-e Jahan Square",
+  "IQ|Iraq|Asia|Baghdad|40222503|438317|Arabic, Kurdish|Iraqi Dinar|.iq|1932|Ziggurat of Ur,Babylon Ruins",
+  "IE|Ireland|Europe|Dublin|4994724|70273|Irish, English|Euro|.ie|1922|Cliffs of Moher,Trinity College Library",
+  "IL|Israel|Asia|Jerusalem|9216900|20770|Hebrew|New Shekel|.il|1948|Western Wall,Dome of the Rock",
+  "IT|Italy|Europe|Rome|59554023|301340|Italian|Euro|.it|1861|Colosseum,Leaning Tower of Pisa",
+  "JM|Jamaica|Americas|Kingston|2961161|10991|English|Jamaican Dollar|.jm|1962|Dunn's River Falls,Bob Marley Museum",
+  "JP|Japan|Asia|Tokyo|125836021|377975|Japanese|Yen|.jp|660|Mount Fuji,Fushimi Inari Taisha",
+  "JO|Jordan|Asia|Amman|10203140|89342|Arabic|Jordanian Dinar|.jo|1946|Petra,Dead Sea",
+  "KZ|Kazakhstan|Asia|Nur-Sultan|18754440|2724900|Kazakh, Russian|Tenge|.kz|1991|Charyn Canyon,Baiterek Tower",
+  "KE|Kenya|Africa|Nairobi|53771300|580367|Swahili, English|Kenyan Shilling|.ke|1963|Maasai Mara,Mount Kenya",
+  "KI|Kiribati|Oceania|South Tarawa|119446|811|English, Gilbertese|Australian Dollar|.ki|1979|Phoenix Islands Protected Area,Tarawa Atoll",
+  "KP|North Korea|Asia|Pyongyang|25778815|120538|Korean|North Korean Won|.kp|1948|Juche Tower,Mount Paektu",
+  "KR|South Korea|Asia|Seoul|51780579|100210|Korean|South Korean Won|.kr|1948|Gyeongbokgung Palace,N Seoul Tower",
+  "KW|Kuwait|Asia|Kuwait City|4270563|17818|Arabic|Kuwaiti Dinar|.kw|1961|Kuwait Towers,Grand Mosque",
+  "KG|Kyrgyzstan|Asia|Bishkek|6524191|199951|Kyrgyz, Russian|Som|.kg|1991|Issyk-Kul Lake,Ala Archa National Park",
+  "LA|Laos|Asia|Vientiane|7275556|236800|Lao|Kip|.la|1953|Pha That Luang,Kuang Si Falls",
+  "LV|Latvia|Europe|Riga|1901548|64589|Latvian|Euro|.lv|1918|Riga Old Town,Rundāle Palace",
+  "LB|Lebanon|Asia|Beirut|6825442|10452|Arabic|Lebanese Pound|.lb|1943|Baalbek Ruins,Jeita Grotto",
+  "LS|Lesotho|Africa|Maseru|2142252|30355|Sesotho, English|Loti|.ls|1966|Maletsunyane Falls,Thaba Bosiu",
+  "LR|Liberia|Africa|Monrovia|5057677|111369|English|Liberian Dollar|.lr|1847|Sapo National Park,Providence Island",
+  "LY|Libya|Africa|Tripoli|6871287|1759540|Arabic|Libyan Dinar|.ly|1951|Leptis Magna,Cyrene Ruins",
+  "LI|Liechtenstein|Europe|Vaduz|38137|160|German|Swiss Franc|.li|1719|Vaduz Castle,Gutenberg Castle",
+  "LT|Lithuania|Europe|Vilnius|2794700|65300|Lithuanian|Euro|.lt|1918|Trakai Island Castle,Hill of Crosses",
+  "LU|Luxembourg|Europe|Luxembourg City|626108|2586|Luxembourgish, French, German|Euro|.lu|1815|Vianden Castle,Bock Casemates",
+  "MG|Madagascar|Africa|Antananarivo|27691019|587041|Malagasy, French|Ariary|.mg|1960|Avenue of the Baobabs,Tsingy de Bemaraha",
+  "MW|Malawi|Africa|Lilongwe|19129955|118484|English, Chewa|Kwacha|.mw|1964|Lake Malawi,Mount Mulanje",
+  "MY|Malaysia|Asia|Kuala Lumpur|32365998|330803|Malay|Ringgit|.my|1957|Petronas Twin Towers,Batu Caves",
+  "MV|Maldives|Asia|Malé|540542|298|Dhivehi|Rufiyaa|.mv|1965|Baa Atoll Biosphere Reserve,Malé Friday Mosque",
+  "ML|Mali|Africa|Bamako|20250834|1240192|French|CFA Franc|.ml|1960|Great Mosque of Djenné,Timbuktu",
+  "MT|Malta|Europe|Valletta|514564|316|Maltese, English|Euro|.mt|1964|St. John's Co-Cathedral,Blue Lagoon",
+  "MH|Marshall Islands|Oceania|Majuro|59194|181|Marshallese, English|US Dollar|.mh|1986|Bikini Atoll,Laura Beach",
+  "MR|Mauritania|Africa|Nouakchott|4649660|1030700|Arabic|Ouguiya|.mr|1960|Banc d'Arguin National Park,Chinguetti",
+  "MU|Mauritius|Africa|Port Louis|1265740|2040|English, French|Mauritian Rupee|.mu|1968|Seven Coloured Earths,Le Morne Brabant",
+  "MX|Mexico|Americas|Mexico City|128932753|1964375|Spanish|Mexican Peso|.mx|1810|Chichén Itzá,Teotihuacan",
+  "FM|Micronesia|Oceania|Palikir|115021|702|English|US Dollar|.fm|1986|Nan Madol,Chuuk Lagoon",
+  "MD|Moldova|Europe|Chișinău|2620495|33846|Romanian|Moldovan Leu|.md|1991|Cricova Winery,Orheiul Vechi",
+  "MC|Monaco|Europe|Monaco|39244|2|French|Euro|.mc|1297|Monte Carlo Casino,Prince's Palace of Monaco",
+  "MN|Mongolia|Asia|Ulaanbaatar|3278292|1564110|Mongolian|Tögrög|.mn|1921|Gobi Desert,Erdene Zuu Monastery",
+  "ME|Montenegro|Europe|Podgorica|621718|13812|Montenegrin|Euro|.me|2006|Kotor Bay,Durmitor National Park",
+  "MA|Morocco|Africa|Rabat|36910558|446550|Arabic, Berber|Moroccan Dirham|.ma|1956|Hassan II Mosque,Jemaa el-Fnaa",
+  "MZ|Mozambique|Africa|Maputo|31255435|801590|Portuguese|Metical|.mz|1975|Bazaruto Archipelago,Island of Mozambique",
+  "MM|Myanmar|Asia|Naypyidaw|54409794|676578|Burmese|Kyat|.mm|1948|Bagan Temples,Shwedagon Pagoda",
+  "NA|Namibia|Africa|Windhoek|2540916|825615|English|Namibian Dollar|.na|1990|Etosha National Park,Sossusvlei",
+  "NR|Nauru|Oceania|Yaren|10834|21|Nauruan, English|Australian Dollar|.nr|1968|Command Ridge,Anibare Bay",
+  "NP|Nepal|Asia|Kathmandu|29136808|147181|Nepali|Nepalese Rupee|.np|1768|Mount Everest,Pashupatinath Temple",
+  "NL|Netherlands|Europe|Amsterdam|17441139|41543|Dutch|Euro|.nl|1581|Rijksmuseum,Anne Frank House",
+  "NZ|New Zealand|Oceania|Wellington|5084300|268021|English, Māori|New Zealand Dollar|.nz|1907|Milford Sound,Hobbiton Movie Set",
+  "NI|Nicaragua|Americas|Managua|6624554|130373|Spanish|Córdoba|.ni|1821|Masaya Volcano,Ometepe Island",
+  "NE|Niger|Africa|Niamey|24206636|1267000|French|CFA Franc|.ne|1960|Agadez Mosque,W National Park",
+  "NG|Nigeria|Africa|Abuja|206139587|923768|English|Naira|.ng|1960|Zuma Rock,Olumo Rock",
+  "MK|North Macedonia|Europe|Skopje|2077132|25713|Macedonian|Denar|.mk|1991|Lake Ohrid,Matka Canyon",
+  "NO|Norway|Europe|Oslo|5379475|323802|Norwegian|Norwegian Krone|.no|1905|Geirangerfjord,Preikestolen",
+  "OM|Oman|Asia|Muscat|5106622|309500|Arabic|Omani Rial|.om|1970|Sultan Qaboos Grand Mosque,Wadi Shab",
+  "PK|Pakistan|Asia|Islamabad|220892331|881913|Urdu, English|Pakistani Rupee|.pk|1947|Badshahi Mosque,Faisal Mosque",
+  "PW|Palau|Oceania|Ngerulmud|18092|459|Palauan, English|US Dollar|.pw|1994|Rock Islands,Jellyfish Lake",
+  "PS|Palestine|Asia|Ramallah|5101414|6020|Arabic|New Shekel, Jordanian Dinar|.ps|1988|Church of the Nativity,Al-Aqsa Mosque",
+  "PA|Panama|Americas|Panama City|4314768|75417|Spanish|Balboa, US Dollar|.pa|1903|Panama Canal,Casco Viejo",
+  "PG|Papua New Guinea|Oceania|Port Moresby|8947027|462840|English, Tok Pisin|Kina|.pg|1975|Kokoda Track,Mount Wilhelm",
+  "PY|Paraguay|Americas|Asunción|7132530|406752|Spanish, Guaraní|Guaraní|.py|1811|Itaipu Dam,Jesuit Missions of La Santísima Trinidad",
+  "PE|Peru|Americas|Lima|32971846|1285216|Spanish, Quechua|Sol|.pe|1821|Machu Picchu,Nazca Lines",
+  "PH|Philippines|Asia|Manila|109581085|300000|Filipino, English|Philippine Peso|.ph|1898|Banaue Rice Terraces,Chocolate Hills",
+  "PL|Poland|Europe|Warsaw|37846605|312696|Polish|Złoty|.pl|966|Auschwitz-Birkenau,Wawel Royal Castle",
+  "PT|Portugal|Europe|Lisbon|10295909|92090|Portuguese|Euro|.pt|1143|Belém Tower,Pena Palace",
+  "QA|Qatar|Asia|Doha|2881060|11586|Arabic|Qatari Riyal|.qa|1971|Museum of Islamic Art,Souq Waqif",
+  "RO|Romania|Europe|Bucharest|19286123|238397|Romanian|Romanian Leu|.ro|1878|Bran Castle,Palace of the Parliament",
+  "RU|Russia|Europe|Moscow|144104080|17098242|Russian|Russian Ruble|.ru|1991|Red Square,Saint Basil's Cathedral",
+  "RW|Rwanda|Africa|Kigali|12952209|26338|Kinyarwanda, English, French|Rwandan Franc|.rw|1962|Volcanoes National Park,Kigali Genocide Memorial",
+  "KN|Saint Kitts and Nevis|Americas|Basseterre|53192|261|English|East Caribbean Dollar|.kn|1983|Brimstone Hill Fortress,Mount Liamuiga",
+  "LC|Saint Lucia|Americas|Castries|183629|616|English|East Caribbean Dollar|.lc|1979|The Pitons,Pigeon Island",
+  "VC|Saint Vincent and the Grenadines|Americas|Kingstown|110947|389|English|East Caribbean Dollar|.vc|1979|Tobago Cays,La Soufrière Volcano",
+  "WS|Samoa|Oceania|Apia|198410|2842|Samoan, English|Tālā|.ws|1962|To-Sua Ocean Trench,Alofaaga Blowholes",
+  "SM|San Marino|Europe|San Marino|33938|61|Italian|Euro|.sm|301|Guaita Tower,Palazzo Pubblico",
+  "ST|Sao Tome and Principe|Africa|São Tomé|219161|1001|Portuguese|Dobra|.st|1975|Obo National Park,Pico Cão Grande",
+  "SA|Saudi Arabia|Asia|Riyadh|34813867|2149690|Arabic|Saudi Riyal|.sa|1932|Masjid al-Haram,Al-Masjid an-Nabawi",
+  "SN|Senegal|Africa|Dakar|16743930|196722|French|CFA Franc|.sn|1960|Gorée Island,Lake Retba (Pink Lake)",
+  "RS|Serbia|Europe|Belgrade|6908224|88361|Serbian|Serbian Dinar|.rs|2006|Belgrade Fortress,Studenica Monastery",
+  "SC|Seychelles|Africa|Victoria|98462|452|Seychellois Creole, English, French|Seychellois Rupee|.sc|1976|Anse Source d'Argent,Vallée de Mai",
+  "SL|Sierra Leone|Africa|Freetown|7976985|71740|English|Leone|.sl|1961|Tacugama Chimpanzee Sanctuary,Cotton Tree",
+  "SG|Singapore|Asia|Singapore|5685807|728|English, Malay, Mandarin, Tamil|Singapore Dollar|.sg|1965|Marina Bay Sands,Gardens by the Bay",
+  "SK|Slovakia|Europe|Bratislava|5459643|49035|Slovak|Euro|.sk|1993|Bratislava Castle,High Tatras Mountains",
+  "SI|Slovenia|Europe|Ljubljana|2100126|20271|Slovene|Euro|.si|1991|Lake Bled,Postojna Cave",
+  "SB|Solomon Islands|Oceania|Honiara|686878|28896|English|Solomon Islands Dollar|.sb|1978|Guadalcanal American Memorial,Kavachi Volcano",
+  "SO|Somalia|Africa|Mogadishu|15893219|637657|Somali, Arabic|Somali Shilling|.so|1960|Laas Geel Cave Paintings,Lido Beach",
+  "ZA|South Africa|Africa|Pretoria|59308690|1221037|Zulu, Xhosa, Afrikaans, English|Rand|.za|1910|Table Mountain,Kruger National Park",
+  "SS|South Sudan|Africa|Juba|11193729|644329|English|South Sudanese Pound|.ss|2011|Boma National Park,Sudd Wetland",
+  "ES|Spain|Europe|Madrid|47351567|505990|Spanish|Euro|.es|1492|Sagrada Família,Alhambra",
+  "LK|Sri Lanka|Asia|Colombo|21919000|65610|Sinhala, Tamil|Sri Lankan Rupee|.lk|1948|Sigiriya,Temple of the Tooth",
+  "SD|Sudan|Africa|Khartoum|43849269|1886068|Arabic, English|Sudanese Pound|.sd|1956|Pyramids of Meroë,Sanganeb National Park",
+  "SR|Suriname|Americas|Paramaribo|586634|163820|Dutch|Surinamese Dollar|.sr|1975|Central Suriname Nature Reserve,Fort Zeelandia",
+  "SE|Sweden|Europe|Stockholm|10353442|450295|Swedish|Swedish Krona|.se|1523|Vasa Museum,Icehotel",
+  "CH|Switzerland|Europe|Bern|8636896|41285|German, French, Italian, Romansh|Swiss Franc|.ch|1291|Matterhorn,Château de Chillon",
+  "SY|Syria|Asia|Damascus|17500657|185180|Arabic|Syrian Pound|.sy|1946|Umayyad Mosque,Krak des Chevalier",
+  "TW|Taiwan|Asia|Taipei|23568281|36193|Mandarin|New Taiwan Dollar|.tw|1912|Taipei 101,Taroko National Park",
+  "TJ|Tajikistan|Asia|Dushanbe|9537642|143100|Tajik|Somoni|.tj|1991|Pamir Highway,Iskanderkul Lake",
+  "TZ|Tanzania|Africa|Dodoma|59734213|947303|Swahili, English|Tanzanian Shilling|.tz|1964|Mount Kilimanjaro,Serengeti National Park",
+  "TH|Thailand|Asia|Bangkok|69799978|513120|Thai|Baht|.th|1238|Grand Palace,Wat Arun",
+  "TL|Timor-Leste|Asia|Dili|1318442|14874|Tetum, Portuguese|US Dollar|.tl|2002|Cristo Rei of Dili,Jaco Island",
+  "TG|Togo|Africa|Lomé|8278737|56785|French|CFA Franc|.tg|1960|Koutammakou,Monument de l'Indépendance",
+  "TO|Tonga|Oceania|Nukuʻalofa|105697|747|Tongan, English|Paʻanga|.to|1970|Haʻamonga ʻa Maui,Mapuʻa ʻa Vaea Blowholes",
+  "TT|Trinidad and Tobago|Americas|Port of Spain|1399491|5130|English|Trinidad and Tobago Dollar|.tt|1962|Pigeon Point,Asa Wright Nature Centre",
+  "TN|Tunisia|Africa|Tunis|11818618|163610|Arabic|Tunisian Dinar|.tn|1956|Carthage Ruins,El Djem Amphitheatre",
+  "TR|Turkey|Asia|Ankara|84339067|783562|Turkish|Turkish Lira|.tr|1923|Hagia Sophia,Cappadocia",
+  "TM|Turkmenistan|Asia|Ashgabat|6031187|491210|Turkmen|Turkmenistan Manat|.tm|1991|Darvaza Gas Crater,Nisa Ruins",
+  "TV|Tuvalu|Oceania|Funafuti|11792|26|Tuvaluan, English|Australian Dollar|.tv|1978|Funafuti Conservation Area,Nanumea Atoll",
+  "UG|Uganda|Africa|Kampala|45741000|241038|English, Swahili|Ugandan Shilling|.ug|1962|Bwindi Impenetrable Forest,Murchison Falls",
+  "UA|Ukraine|Europe|Kyiv|44134693|603628|Ukrainian|Hryvnia|.ua|1991|Kyiv Pechersk Lavra,Saint Sophia Cathedral",
+  "AE|United Arab Emirates|Asia|Abu Dhabi|9890400|83600|Arabic|UAE Dirham|.ae|1971|Burj Khalifa,Sheikh Zayed Grand Mosque",
+  "GB|United Kingdom|Europe|London|67215293|242495|English|Pound Sterling|.gb|1707|Stonehenge,Tower of London",
+  "US|United States|Americas|Washington, D.C.|331449281|9833520|English|US Dollar|.us|1776|Statue of Liberty,Grand Canyon",
+  "UY|Uruguay|Americas|Montevideo|3473727|176215|Spanish|Uruguayan Peso|.uy|1828|Casapueblo,Colonia del Sacramento",
+  "UZ|Uzbekistan|Asia|Tashkent|34232050|447400|Uzbek|Uzbekistani Soʻm|.uz|1991|Registan Square,Gur-e-Amir",
+  "VU|Vanuatu|Oceania|Port Vila|307150|12189|Bislama, English, French|Vatu|.vu|1980|Mount Yasur,Mele Cascades",
+  "VA|Vatican City|Europe|Vatican City|800|0.49|Italian, Latin|Euro|.va|1929|St. Peter's Basilica,Sistine Chapel",
+  "VE|Venezuela|Americas|Caracas|28435943|916445|Spanish|Sovereign Bolivar|.ve|1811|Angel Falls,Los Roques Archipelago",
+  "VN|Vietnam|Asia|Hanoi|97338583|331212|Vietnamese|Dong|.vn|1945|Ha Long Bay,Cu Chi Tunnels",
+  "YE|Yemen|Asia|Sanaa|29825968|527968|Arabic|Yemeni Rial|.ye|1990|Old City of Sanaa,Socotra Island",
+  "ZM|Zambia|Africa|Lusaka|18383956|752612|English|Zambian Kwacha|.zm|1964|Victoria Falls,South Luangwa National Park",
+  "ZW|Zimbabwe|Africa|Harare|14862927|390757|English, Shona, Ndebele|US Dollar|.zw|1980|Great Zimbabwe Ruins,Hwange National Park"
+];
+
+const allOfflineCountries = rawCountries.map(str => {
+  const [cca2, name, region, capital, pop, area, langs, currs, tld, founded, landmarksStr] = str.split('|');
+  return {
+    name: { common: name, official: name },
+    cca2: cca2,
+    region: region,
+    capital: [capital],
+    population: parseInt(pop, 10),
+    area: parseFloat(area),
+    languages: langs,
+    currencies: currs,
+    tld: tld,
+    founded: founded,
+    landmarks: landmarksStr ? landmarksStr.split(',') : ['National Museum', 'Central Plaza'],
+    flags: { svg: `https://flagcdn.com/${cca2.toLowerCase()}.svg` }
+  };
+}).sort((a, b) => a.name.common.localeCompare(b.name.common));
+
+export default function App() {
+  // Navigation states
+  const [currentView, setCurrentView] = useState('home'); 
+  const [countries] = useState(allOfflineCountries);
+  const [selectedCountry, setSelectedCountry] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState('All');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Theme & Language state
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [lang, setLang] = useState('en');
+  
+  const t = (key) => translations[lang][key] || key;
+
+  // Navigation Helper
+  const navigate = (view, country = null, region = 'All') => {
+    setCurrentView(view);
+    setSelectedCountry(country);
+    setSelectedRegion(region);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate('countries');
+    }
+  };
+
+  const formatNumber = (num) => {
+    if (num === undefined || num === null || isNaN(num)) return 'N/A';
+    return new Intl.NumberFormat().format(num);
+  };
+
+  // --- COMPONENTS ---
+
+  const Navbar = () => (
+    <nav className={`sticky top-0 z-50 backdrop-blur-md shadow-sm border-b transition-colors ${isDarkMode ? 'bg-gray-900/90 border-gray-800' : 'bg-white/80 border-gray-100'}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16 items-center">
+          {/* Logo */}
+          <div className="flex items-center cursor-pointer" onClick={() => navigate('home')}>
+            <Globe className="h-8 w-8 text-indigo-500" />
+            <span className="ml-2 text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-teal-400">
+              TerraInfo
+            </span>
+          </div>
+
+          {/* Desktop Nav */}
+          <div className="hidden lg:flex items-center space-x-4 xl:space-x-6">
+            {['home', 'countries', 'compare', 'quiz', 'gallery', 'about', 'contact'].map(view => (
+              <button 
+                key={view}
+                onClick={() => navigate(view)} 
+                className={`text-sm font-medium transition-colors ${currentView === view ? 'text-indigo-500' : isDarkMode ? 'text-gray-300 hover:text-white' : 'text-gray-600 hover:text-indigo-600'}`}
+              >
+                {t(view)}
+              </button>
+            ))}
+            
+            {/* Search Input */}
+            <form onSubmit={handleSearch} className="relative w-40 xl:w-48">
+              <input
+                type="text"
+                placeholder={t('searchPlaceholder')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={`w-full pl-8 pr-4 py-1.5 rounded-full border focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
+              />
+              <Search className="absolute left-2.5 top-2 h-4 w-4 text-gray-400" />
+            </form>
+
+            {/* Language & Theme Tools */}
+            <div className="flex items-center space-x-3 border-l pl-4 border-gray-200 dark:border-gray-700">
+               <div className="relative group">
+                <button className={`p-1.5 rounded-full ${isDarkMode ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-100'}`}>
+                  <Languages className="h-5 w-5" />
+                </button>
+                <div className={`absolute right-0 mt-2 w-24 rounded-lg shadow-lg border py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
+                  {['en', 'es', 'fr'].map(l => (
+                    <button key={l} onClick={() => setLang(l)} className={`block w-full text-center px-4 py-1 text-sm font-medium uppercase ${lang === l ? 'text-indigo-500' : isDarkMode ? 'text-gray-300 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-50'}`}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button onClick={() => setIsDarkMode(!isDarkMode)} className={`p-1.5 rounded-full ${isDarkMode ? 'text-yellow-400 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-100'}`}>
+                {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile controls */}
+          <div className="lg:hidden flex items-center space-x-3">
+            <button onClick={() => setIsDarkMode(!isDarkMode)} className={`p-1.5 rounded-full ${isDarkMode ? 'text-yellow-400' : 'text-gray-600'}`}>
+              {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+            <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className={isDarkMode ? 'text-gray-300' : 'text-gray-600'}>
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Nav */}
+      {mobileMenuOpen && (
+        <div className={`lg:hidden border-b absolute w-full left-0 shadow-lg pb-4 px-4 space-y-3 ${isDarkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-100'}`}>
+          <form onSubmit={handleSearch} className="relative mt-2">
+            <input
+              type="text"
+              placeholder={t('searchPlaceholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`w-full pl-10 pr-4 py-3 rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-gray-50 border-gray-200'}`}
+            />
+            <Search className="absolute left-3 top-3.5 h-5 w-5 text-gray-400" />
+          </form>
+          {['home', 'countries', 'compare', 'quiz', 'gallery', 'about', 'contact'].map(view => (
+            <button key={view} onClick={() => navigate(view)} className={`block w-full text-left py-2 text-base font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>
+              {t(view)}
+            </button>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+
+  const CountryCard = ({ country }) => (
+    <div 
+      onClick={() => navigate('detail', country)}
+      className={`group rounded-2xl shadow-sm hover:shadow-xl border overflow-hidden cursor-pointer transition-all duration-300 transform hover:-translate-y-1 flex flex-col h-full ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}
+    >
+      <div className={`h-40 w-full overflow-hidden relative ${isDarkMode ? 'bg-gray-700' : 'bg-gray-100'}`}>
+        <img 
+          src={country.flags.svg} 
+          alt={`Flag of ${country.name.common}`} 
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          loading="lazy"
+        />
+        <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-indigo-700 shadow-sm">
+          {country.region}
+        </div>
+      </div>
+      <div className="p-5 flex-grow flex flex-col">
+        <h3 className={`text-lg font-bold mb-1 line-clamp-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{country.name.common}</h3>
+        <p className={`text-sm mb-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>{country.capital[0]}</p>
+        
+        <div className="mt-auto space-y-2">
+          <div className={`flex items-center text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+            <Users className="h-4 w-4 mr-2 text-indigo-400 flex-shrink-0" />
+            <span>{formatNumber(country.population)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const LandmarkCard = ({ landmark, country, spanTwo = false }) => {
+    const [imgUrl, setImgUrl] = useState('');
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+      let isMounted = true;
+      const fetchRealImage = async () => {
+        try {
+          const query = encodeURIComponent(`${landmark} ${country}`);
+          const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${query}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=800&origin=*`;
+          const res = await fetch(url);
+          const data = await res.json();
+          let foundImage = null;
+          if (data.query && data.query.pages) {
+            const pages = data.query.pages;
+            const pageId = Object.keys(pages)[0];
+            if (pages[pageId].thumbnail) {
+              foundImage = pages[pageId].thumbnail.source;
+            }
+          }
+          if (isMounted) {
+            setImgUrl(foundImage || `https://picsum.photos/seed/${encodeURIComponent(landmark+country)}/800/600`);
+            setLoading(false);
+          }
+        } catch (e) {
+          if (isMounted) {
+            setImgUrl(`https://picsum.photos/seed/${encodeURIComponent(landmark+country)}/800/600`);
+            setLoading(false);
+          }
+        }
+      };
+      fetchRealImage();
+      return () => { isMounted = false; };
+    }, [landmark, country]);
+
+    return (
+      <a 
+        href={`https://www.google.com/search?q=${encodeURIComponent(landmark + ' ' + country)}`} target="_blank" rel="noopener noreferrer"
+        className={`group rounded-xl overflow-hidden aspect-video relative block ${spanTwo ? 'sm:col-span-2' : ''} ${isDarkMode ? 'bg-gray-800' : 'bg-gray-100'}`}
+      >
+        {loading ? (
+          <div className={`w-full h-full flex items-center justify-center animate-pulse ${isDarkMode ? 'bg-gray-800' : 'bg-gray-200'}`}>
+            <Camera className={`w-8 h-8 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`} />
+          </div>
+        ) : (
+          <img src={imgUrl} alt={landmark} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-5">
+          <span className="text-white font-medium flex items-center text-sm sm:text-lg shadow-sm">
+            {landmark} <ExternalLink className="w-3 h-3 sm:w-4 sm:h-4 ml-2 opacity-80" />
+          </span>
+        </div>
+      </a>
+    );
+  };
+
+  // --- VIEWS ---
+
+  const HomeView = () => {
+    const featured = useMemo(() => {
+      const targets = ['Japan', 'Italy', 'Brazil', 'Kenya'];
+      return countries.filter(c => targets.includes(c.name.common)).slice(0, 4);
+    }, [countries]);
+
+    return (
+      <div className="pb-20">
+        <div className="relative bg-slate-900 text-white overflow-hidden py-24 md:py-32 flex flex-col items-center text-center">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6">{t('explore')}</h1>
+            <p className="text-lg md:text-xl text-indigo-100 mb-10 max-w-2xl mx-auto font-light">{t('heroSub')}</p>
+            <form onSubmit={handleSearch} className="w-full max-w-xl mx-auto relative">
+              <input
+                type="text"
+                placeholder={t('searchPlaceholder')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-6 pr-16 py-4 rounded-full text-gray-900 text-lg shadow-2xl focus:outline-none"
+              />
+              <button type="submit" className="absolute right-2 top-2 p-2.5 bg-indigo-600 text-white rounded-full"><Search className="h-5 w-5" /></button>
+            </form>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+          <h2 className={`text-2xl font-bold mb-8 text-center ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{t('continents')}</h2>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            {['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map(region => (
+              <button 
+                key={region}
+                onClick={() => navigate('countries', null, region)}
+                className={`p-6 rounded-2xl border transition-all duration-300 flex flex-col items-center justify-center text-center ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white hover:bg-gray-700' : 'bg-white border-gray-100 text-gray-900 hover:bg-gray-50'}`}
+              >
+                <span className="font-semibold">{region}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <h2 className={`text-3xl font-bold mb-8 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{t('featured')}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {featured.map(country => <CountryCard key={country.name.common} country={country} />)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const CountriesView = () => {
+    const filtered = useMemo(() => {
+      let res = countries;
+      if (selectedRegion !== 'All') res = res.filter(c => c.region === selectedRegion);
+      if (searchQuery) res = res.filter(c => c.name.common.toLowerCase().includes(searchQuery.toLowerCase()));
+      return res;
+    }, [countries, selectedRegion, searchQuery]);
+
+    return (
+      <div className="pb-20 pt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 className={`text-3xl font-bold mb-8 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{t('countries')}</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {filtered.map(country => <CountryCard key={country.name.common} country={country} />)}
+        </div>
+      </div>
+    );
+  };
+
+  const DetailView = () => {
+    if (!selectedCountry) return null;
+    const c = selectedCountry;
+    
+    const [aiData, setAiData] = useState(null);
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiError, setAiError] = useState(null);
+
+    const generateAIGuide = async () => {
+      setAiLoading(true);
+      setAiError(null);
+      
+      const apiKey = ""; // Provided by execution environment
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      const prompt = `Act as an expert travel guide. Generate a creative 3-day itinerary, 5 essential local phrases, and 1 surprising cultural fun fact for ${c.name.common}. The official languages are ${c.languages}. Format as JSON.`;
+      
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              itinerary: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    day: { type: "STRING" },
+                    title: { type: "STRING" },
+                    description: { type: "STRING" }
+                  }
+                }
+              },
+              phrases: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    phrase: { type: "STRING" },
+                    meaning: { type: "STRING" }
+                  }
+                }
+              },
+              fun_fact: { type: "STRING" }
+            }
+          }
+        }
+      };
+
+      const retries = [1000, 2000, 4000, 8000, 16000];
+      let success = false;
+
+      for (let i = 0; i <= retries.length; i++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          
+          if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+          
+          const result = await res.json();
+          const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) {
+            setAiData(JSON.parse(text));
+            success = true;
+            break;
+          }
+        } catch (err) {
+          if (i === retries.length) {
+            setAiError("Unable to connect to AI service. Please try again later.");
+          } else {
+            await new Promise(r => setTimeout(r, retries[i]));
+          }
+        }
+      }
+      setAiLoading(false);
+    };
+
+    return (
+      <div className="pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <button onClick={() => navigate('countries')} className="flex items-center text-indigo-500 mb-6 font-medium"><ChevronLeft className="h-4 w-4 mr-1" /> Back</button>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+          <div className="lg:col-span-1">
+            <img src={c.flags.svg} alt={`Flag`} className="w-full rounded-2xl shadow-lg mb-8 border border-gray-200" />
+            <div className={`rounded-2xl p-6 border ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-100 text-gray-900'}`}>
+              <h3 className="text-xl font-bold mb-4 flex items-center"><Info className="h-5 w-5 mr-2 text-indigo-500" /> {t('quickFacts')}</h3>
+              <div className="space-y-4 text-sm">
+                <div className="flex justify-between"><span>Founded</span><span className="font-bold">{c.founded}</span></div>
+                <div className="flex justify-between"><span>Population</span><span className="font-bold">{formatNumber(c.population)}</span></div>
+                <div className="flex justify-between"><span>Area</span><span className="font-bold">{formatNumber(c.area)} km²</span></div>
+                <div className="flex justify-between"><span>Languages</span><span className="font-bold">{c.languages}</span></div>
+              </div>
+            </div>
+          </div>
+          <div className="lg:col-span-2 space-y-8">
+            <h1 className={`text-5xl font-extrabold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{c.name.common}</h1>
+            <p className={`text-lg leading-relaxed ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>Modern {c.name.common} is a nation located in {c.region}, officially established in {c.founded}. It spans a vast area of {formatNumber(c.area)} sq km and is home to iconic landmarks such as {c.landmarks.join(' and ')}.</p>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-8">
+              <LandmarkCard landmark={c.landmarks[0]} country={c.name.common} />
+              <LandmarkCard landmark={c.landmarks[1]} country={c.name.common} />
+            </div>
+
+            <div className={`p-8 rounded-3xl overflow-hidden relative border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-indigo-50 border-indigo-100'}`}>
+               <h2 className={`text-2xl font-bold flex items-center mb-4 ${isDarkMode ? 'text-white' : 'text-indigo-900'}`}><Sparkles className="h-6 w-6 mr-3 text-indigo-500" /> AI Travel Guide</h2>
+               {!aiData ? (
+                 <div>
+                   <button onClick={generateAIGuide} disabled={aiLoading} className="px-6 py-3 bg-indigo-600 text-white rounded-full font-bold flex items-center hover:bg-indigo-700 transition-all disabled:opacity-50">
+                     {aiLoading ? "Gemini is Crafting..." : "Generate Custom Guide"}
+                   </button>
+                   {aiError && <p className="mt-4 text-red-500 text-sm">{aiError}</p>}
+                 </div>
+               ) : (
+                 <div className="space-y-6">
+                    <p className={`text-lg italic ${isDarkMode ? 'text-indigo-200' : 'text-indigo-800'}`}>"{aiData.fun_fact}"</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                       <div className="space-y-4">
+                         <h4 className="font-bold flex items-center"><Map className="w-4 h-4 mr-2" /> Itinerary</h4>
+                         {aiData.itinerary?.map((d, i) => (
+                           <div key={i} className={`p-4 rounded-xl ${isDarkMode ? 'bg-gray-900' : 'bg-white shadow-sm'}`}>
+                             <h5 className="font-bold text-indigo-500 text-xs uppercase tracking-wider mb-1">Day {d.day}</h5>
+                             <h6 className="font-bold mb-1">{d.title}</h6>
+                             <p className="text-xs opacity-80">{d.description}</p>
+                           </div>
+                         ))}
+                       </div>
+                       <div className="space-y-4">
+                         <h4 className="font-bold flex items-center"><MessageCircle className="w-4 h-4 mr-2" /> Local Phrases</h4>
+                         {aiData.phrases?.map((p, i) => (
+                           <div key={i} className={`p-3 rounded-xl ${isDarkMode ? 'bg-gray-900' : 'bg-white shadow-sm'}`}>
+                             <p className="font-bold text-sm">{p.phrase}</p>
+                             <p className="text-xs text-teal-500">"{p.meaning}"</p>
+                           </div>
+                         ))}
+                       </div>
+                    </div>
+                 </div>
+               )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const CompareView = () => {
+    const [c1, setC1] = useState(countries.find(c => c.cca2 === 'US') || countries[0]);
+    const [c2, setC2] = useState(countries.find(c => c.cca2 === 'CN') || countries[1]);
+    return (
+      <div className="pb-20 pt-8 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 className={`text-3xl font-bold mb-8 text-center ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{t('compareTitle')}</h1>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-widest opacity-50">Country A</label>
+            <select className={`w-full p-4 rounded-xl border appearance-none outline-none ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`} value={c1.cca2} onChange={(e) => setC1(countries.find(c => c.cca2 === e.target.value))}>
+              {countries.map(c => <option key={c.cca2} value={c.cca2}>{c.name.common}</option>)}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-widest opacity-50">Country B</label>
+            <select className={`w-full p-4 rounded-xl border appearance-none outline-none ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`} value={c2.cca2} onChange={(e) => setC2(countries.find(c => c.cca2 === e.target.value))}>
+              {countries.map(c => <option key={c.cca2} value={c.cca2}>{c.name.common}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-4 text-center items-center font-medium border-t pt-8 border-dashed border-gray-300 dark:border-gray-700">
+          <div className="text-xl font-bold">{c1.name.common}</div><div className="text-gray-400 font-black italic">VS</div><div className="text-xl font-bold">{c2.name.common}</div>
+          <div className="text-indigo-500 text-lg">{formatNumber(c1.population)}</div><div className="text-xs uppercase opacity-50">{t('population')}</div><div className="text-indigo-500 text-lg">{formatNumber(c2.population)}</div>
+          <div className="text-indigo-500 text-lg">{formatNumber(c1.area)} km²</div><div className="text-xs uppercase opacity-50">{t('area')}</div><div className="text-indigo-500 text-lg">{formatNumber(c2.area)} km²</div>
+        </div>
+      </div>
+    );
+  };
+
+  const QuizView = () => {
+    return (
+      <div className="pb-20 pt-16 text-center max-w-xl mx-auto px-4">
+        <HelpCircle className="w-16 h-16 text-indigo-500 mx-auto mb-4" />
+        <h1 className="text-4xl font-bold mb-4">World Knowledge Quiz</h1>
+        <p className="opacity-70 mb-8">Test your geography knowledge. Challenge yourself with randomized questions about world capitals and locations.</p>
+        <button className="px-10 py-4 bg-indigo-600 text-white rounded-full font-bold shadow-lg hover:bg-indigo-700 transition-all">Start Quiz Session</button>
+      </div>
+    );
+  };
+
+  const GalleryView = () => (
+    <div className="pb-20 pt-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h1 className="text-3xl font-bold mb-8">Global Landmark Gallery</h1>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {countries.slice(0, 12).map(c => <LandmarkCard key={c.cca2} landmark={c.landmarks[0]} country={c.name.common} />)}
+      </div>
+    </div>
+  );
+
+  const AboutView = () => (
+    <div className="py-16 max-w-3xl mx-auto px-4 text-center">
+      <Globe className="w-16 h-16 text-indigo-500 mx-auto mb-6" />
+      <h1 className="text-4xl font-bold mb-6">About TerraInfo</h1>
+      <p className="text-xl opacity-80 leading-relaxed">TerraInfo is a high-speed, interactive encyclopedia designed to provide information on all 195 nations instantly. Built with modern web technologies, it features an offline-first database and advanced AI-powered travel insights powered by Google's Gemini models.</p>
+    </div>
+  );
+
+  const ContactView = () => (
+    <div className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={`rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
+        <div className="bg-indigo-900 p-10 md:w-2/5 text-white">
+          <h2 className="text-3xl font-bold mb-6">Get in Touch</h2>
+          <div className="space-y-8">
+            <div className="flex items-center"><Mail className="h-6 w-6 text-teal-400 mr-4 flex-shrink-0" /><span>hello@terrainfo.world</span></div>
+            {/* JAIPUR ADDRESS ADDED HERE */}
+            <div className="flex items-start">
+              <MapPin className="h-6 w-6 text-teal-400 mr-4 flex-shrink-0 mt-1" />
+              <span className="leading-relaxed">Plot No. IS-2027-2031, <br />Sitapura, Jaipur, <br />Rajasthan, India</span>
+            </div>
+          </div>
+        </div>
+        <div className="p-10 md:w-3/5">
+          <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); alert("Message Sent Successfully!"); }}>
+            <input placeholder="Your Name" className={`w-full p-4 rounded-xl border outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${isDarkMode ? 'bg-gray-900 border-gray-700 text-white' : 'bg-gray-50 border-gray-200'}`} />
+            <input placeholder="Your Email" className={`w-full p-4 rounded-xl border outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${isDarkMode ? 'bg-gray-900 border-gray-700 text-white' : 'bg-gray-50 border-gray-200'}`} />
+            <textarea placeholder="Message Content" rows="4" className={`w-full p-4 rounded-xl border outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${isDarkMode ? 'bg-gray-900 border-gray-700 text-white' : 'bg-gray-50 border-gray-200'}`}></textarea>
+            <button className="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-indigo-700 transition-all">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+
+  const Footer = () => (
+    <footer className={`border-t py-10 mt-auto ${isDarkMode ? 'bg-gray-900 border-gray-800' : 'bg-white border-gray-200'}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+        <div className="flex items-center mb-4 md:mb-0"><Globe className="h-6 w-6 text-indigo-500 mr-2" /><span className="font-bold">TerraInfo</span></div>
+        <p className="text-sm opacity-50">© 2026 TerraInfo Directory. All rights reserved.</p>
+        <div className="flex space-x-6 mt-4 md:mt-0 opacity-70">
+          <button onClick={() => navigate('about')} className="hover:text-indigo-500 transition-colors">About</button>
+          <button onClick={() => navigate('contact')} className="hover:text-indigo-500 transition-colors">Contact</button>
+        </div>
+      </div>
+    </footer>
+  );
+
+  return (
+    <div className={`min-h-screen flex flex-col transition-colors duration-300 ${isDarkMode ? 'dark bg-gray-900 text-gray-100' : 'bg-gray-50 text-gray-900'}`}>
+      <Navbar />
+      <main className="flex-grow">
+        {currentView === 'home' && <HomeView />}
+        {currentView === 'countries' && <CountriesView />}
+        {currentView === 'detail' && <DetailView />}
+        {currentView === 'compare' && <CompareView />}
+        {currentView === 'quiz' && <QuizView />}
+        {currentView === 'gallery' && <GalleryView />}
+        {currentView === 'about' && <AboutView />}
+        {currentView === 'contact' && <ContactView />}
+      </main>
+      <Footer />
+    </div>
+  );
+}
